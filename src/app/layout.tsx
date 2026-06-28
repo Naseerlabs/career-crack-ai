@@ -56,12 +56,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <head>
-        <MetaPixel />
-      </head>
       <body
         className={`${inter.variable} ${jakarta.variable} font-sans antialiased bg-background text-foreground`}
       >
+        <MetaPixel />
         {children}
         <Toaster />
       </body>

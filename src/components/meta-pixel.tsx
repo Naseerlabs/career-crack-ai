@@ -1,40 +1,45 @@
 "use client";
 
-import Script from "next/script";
+import { useEffect } from "react";
 import { FB_PIXEL_ID } from "@/lib/fpixel";
 
 export function MetaPixel() {
+  useEffect(() => {
+    if (!FB_PIXEL_ID) return;
+
+    // Load fbevents.js
+    const script = document.createElement("script");
+    script.src = "https://connect.facebook.net/en_US/fbevents.js";
+    script.async = true;
+    document.head.appendChild(script);
+
+    // Init fbq queue before script loads
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const w = window as any;
+    w.fbq =
+      w.fbq ||
+      function (...args: unknown[]) {
+        (w.fbq.q = w.fbq.q || []).push(args);
+      };
+    w.fbq.q = w.fbq.q || [];
+
+    script.onload = () => {
+      w.fbq("init", FB_PIXEL_ID);
+      w.fbq("track", "PageView");
+    };
+  }, []);
+
   if (!FB_PIXEL_ID) return null;
 
   return (
-    <>
-      <Script
-        id="fb-pixel"
-        strategy="afterInteractive"
-        dangerouslySetInnerHTML={{
-          __html: `
-            !function(f,b,e,v,n,t,s)
-            {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
-            n.callMethod.apply(n,arguments):n.queue.push(arguments)};
-            if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
-            n.queue=[];t=b.createElement(e);t.async=!0;
-            t.src=v;s=b.getElementsByTagName(e)[0];
-            s.parentNode.insertBefore(t,s)}(window, document,'script',
-            'https://connect.facebook.net/en_US/fbevents.js');
-            fbq('init', '${FB_PIXEL_ID}');
-            fbq('track', 'PageView');
-          `,
-        }}
+    <noscript>
+      <img
+        height="1"
+        width="1"
+        style={{ display: "none" }}
+        src={`https://www.facebook.net/tr?id=${FB_PIXEL_ID}&ev=PageView&noscript=1`}
+        alt=""
       />
-      <noscript>
-        <img
-          height="1"
-          width="1"
-          style={{ display: "none" }}
-          src={`https://www.facebook.net/tr?id=${FB_PIXEL_ID}&ev=PageView&noscript=1`}
-          alt=""
-        />
-      </noscript>
-    </>
+    </noscript>
   );
 }
