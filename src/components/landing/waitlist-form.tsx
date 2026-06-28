@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useWaitlist } from "@/hooks/use-waitlist";
 import { cn } from "@/lib/utils";
+import { lead } from "@/lib/fpixel";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -46,7 +47,10 @@ export function WaitlistForm({
       return;
     }
     setLocalError("");
-    await submit(trimmed, source);
+    const ok = await submit(trimmed, source);
+    if (ok) {
+      lead();
+    }
   };
 
   const isSection = variant === "section";

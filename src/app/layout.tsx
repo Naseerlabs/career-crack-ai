@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Inter, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
+import { MetaPixel } from "@/components/meta-pixel";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -55,6 +56,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
+      <head>
+        <MetaPixel />
+      </head>
       <body
         className={`${inter.variable} ${jakarta.variable} font-sans antialiased bg-background text-foreground`}
       >
