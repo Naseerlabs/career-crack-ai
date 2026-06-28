@@ -1,24 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
-import { db } from "@/lib/db";
+import { supabase } from "@/lib/supabase";
 
-// Never statically cache this route — it always hits the DB.
 export const dynamic = "force-dynamic";
 
-// Simple, pragmatic email validation regex.
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
  * POST /api/waitlist
  *
  * Request body: { email: string, source?: string }
- *  - email: required, must be a valid email
- *  - source: optional, defaults to "landing". Examples: "hero", "early-access".
- *
- * Responses (all JSON):
- *  - 200 { ok: true, message: "You're on the waitlist!" }                 (new signup)
- *  - 200 { ok: true, message: "You're already on the waitlist!" }         (duplicate email)
- *  - 400 { error: "Please enter a valid email address." }                 (invalid email)
- *  - 500 { error: "Something went wrong. Please try again." }             (unexpected)
  */
 export async function POST(request: NextRequest) {
   try {
@@ -54,12 +44,12 @@ export async function POST(request: NextRequest) {
         ? rawSource.trim()
         : "landing";
 
-    // Check first so we can return a friendly message for duplicates without
-    // overwriting the original `source` of the existing entry.
-    const existing = await db.waitlistEntry.findUnique({
-      where: { email },
-      select: { id: true },
-    });
+    // Check for existing email
+    const { data: existing } = await supabase
+      .from("waitlist_entries")
+      .select("id")
+      .eq("email", email)
+      .single();
 
     if (existing) {
       return NextResponse.json(
@@ -68,9 +58,18 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    await db.waitlistEntry.create({
-      data: { email, source },
-    });
+    // Insert new entry
+    const { error } = await supabase
+      .from("waitlist_entries")
+      .insert({ email, source });
+
+    if (error) {
+      console.error("[POST /api/waitlist] Supabase insert error:", error);
+      return NextResponse.json(
+        { error: "Something went wrong. Please try again." },
+        { status: 500 }
+      );
+    }
 
     return NextResponse.json(
       { ok: true, message: "You're on the waitlist!" },
@@ -88,17 +87,23 @@ export async function POST(request: NextRequest) {
 /**
  * GET /api/waitlist
  *
- * Returns the total number of entries on the waitlist. Used by the live counter
- * on the landing page.
- *
- * Responses (all JSON):
- *  - 200 { count: number }
- *  - 500 { error: "Something went wrong. Please try again." }
+ * Returns the total number of entries on the waitlist.
  */
 export async function GET() {
   try {
-    const count = await db.waitlistEntry.count();
-    return NextResponse.json({ count }, { status: 200 });
+    const { count, error } = await supabase
+      .from("waitlist_entries")
+      .select("*", { count: "exact", head: true });
+
+    if (error) {
+      console.error("[GET /api/waitlist] Supabase error:", error);
+      return NextResponse.json(
+        { error: "Something went wrong. Please try again." },
+        { status: 500 }
+      );
+    }
+
+    return NextResponse.json({ count: count ?? 0 }, { status: 200 });
   } catch (error) {
     console.error("[GET /api/waitlist] Unexpected error:", error);
     return NextResponse.json(
